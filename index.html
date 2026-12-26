@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WARDRIVE//NET — Cardputer recon grid</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&display=swap">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="vendor/markercluster/MarkerCluster.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="scanlines" aria-hidden="true"></div>
+<div class="dropzone" id="dropzone"><div>&gt;&gt; DROP CSV TO UPLINK &lt;&lt;</div></div>
+
+<header class="top">
+  <div class="brand">
+    <h1 class="glitch" data-text="WARDRIVE//NET">WARDRIVE//NET</h1>
+    <div class="sub">EVIL-CARDPUTER RECON GRID <span class="blink">█</span> <span id="deviceInfo">NO SIGNAL</span></div>
+  </div>
+  <div class="actions">
+    <label class="btn" title="Import one or more WiGLE CSV files">
+      <input type="file" id="fileInput" accept=".csv,text/csv" multiple hidden>
+      ⇪ IMPORT CSV
+    </label>
+    <button class="btn" id="exportBtn" title="Download the filtered networks as one merged WiGLE CSV">⇩ EXPORT</button>
+    <button class="btn danger" id="clearBtn" title="Remove all loaded data">✕ PURGE</button>
+  </div>
+</header>
+
+<section class="stats" id="stats">
+  <div class="stat"><span class="k">NETWORKS</span><span class="v" id="sTotal">0</span></div>
+  <div class="stat"><span class="k">SIGHTINGS</span><span class="v" id="sSightings">0</span></div>
+  <div class="stat open"><span class="k">OPEN</span><span class="v" id="sOpen">0</span></div>
+  <div class="stat"><span class="k">HIDDEN SSID</span><span class="v" id="sHidden">0</span></div>
+  <div class="stat"><span class="k">BEST SIGNAL</span><span class="v" id="sBest">—</span></div>
+  <div class="stat"><span class="k">DISTANCE</span><span class="v" id="sDist">—</span></div>
+  <div class="stat"><span class="k">TIME WINDOW</span><span class="v small" id="sTime">—</span></div>
+</section>
+
+<main class="grid">
+  <section class="panel mapwrap">
+    <div class="panel-h">
+      <span>// GEO-GRID</span>
+      <div class="toggles">
+        <label><input type="checkbox" id="tCluster" checked> CLUSTER</label>
+        <label><input type="checkbox" id="tHeat"> HEAT</label>
+        <label><input type="checkbox" id="tRoute" checked> ROUTE</label>
+        <button class="mini" id="fitBtn">⌖ FIT</button>
+      </div>
+    </div>
+    <div id="map"></div>
+    <div class="legend">
+      <span><i style="--c:var(--open)"></i>OPEN</span>
+      <span><i style="--c:var(--wep)"></i>WEP</span>
+      <span><i style="--c:var(--wpa)"></i>WPA</span>
+      <span><i style="--c:var(--wpa2)"></i>WPA2/3</span>
+      <span><i style="--c:var(--eap)"></i>EAP</span>
+    </div>
+  </section>
+
+  <aside class="side">
+    <section class="panel">
+      <div class="panel-h"><span>// FILTER</span><button class="mini" id="resetFilters">RESET</button></div>
+      <div class="pad">
+        <input type="search" id="q" placeholder="search ssid / mac / vendor / channel…" autocomplete="off">
+        <div class="chips" id="authChips"></div>
+        <label class="range">MIN RSSI <b id="rssiVal">-100</b> dBm
+          <input type="range" id="rssi" min="-100" max="-30" value="-100">
+        </label>
+        <div class="row">
+          <label><input type="checkbox" id="fHidden" checked> hidden SSIDs</label>
+          <label><input type="checkbox" id="fRandom" checked> random MACs</label>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-h"><span>// ENCRYPTION</span></div>
+      <div class="pad" id="authBars"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-h"><span>// CHANNELS</span></div>
+      <div class="pad"><div class="chan" id="chanChart"></div></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-h"><span>// TOP VENDORS</span><b>click to filter</b></div>
+      <div class="pad" id="vendorBars"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-h"><span>// DATA FEEDS</span></div>
+      <div class="pad" id="fileList"><div class="muted">No files loaded. Drop CSVs anywhere or hit IMPORT.</div></div>
+    </section>
+  </aside>
+
+  <section class="panel tablewrap">
+    <div class="panel-h"><span>// NETWORK LOG <b id="rowCount"></b></span></div>
+    <div class="tscroll">
+      <table id="tbl">
+        <thead><tr>
+          <th data-k="ssid">SSID</th>
+          <th data-k="mac">BSSID</th>
+          <th data-k="vendor">VENDOR</th>
+          <th data-k="auth">AUTH</th>
+          <th data-k="channel" class="num">CH</th>
+          <th data-k="rssi" class="num">RSSI</th>
+          <th data-k="seen" class="num">HITS</th>
+          <th data-k="first">FIRST SEEN</th>
+          <th data-k="file">FEED</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  WiGLE CSV 1.4 // data stays in your browser // upload exports at wigle.net
+</footer>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="vendor/markercluster/leaflet.markercluster.js"></script>
+<script src="vendor/heat/leaflet-heat.js"></script>
+<script src="vendor/oui.js" onerror="window.OUI_DB=null"></script>
+<script src="data/data.js" onerror="window.BUNDLED_CSVS=[]"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
